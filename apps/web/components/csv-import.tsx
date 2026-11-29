@@ -3,7 +3,7 @@ import {useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useQueryClient} from '@tanstack/react-query';
 import {FileUp,Check,TriangleAlert} from 'lucide-react';
-import {plans,parseCsv,guessColumns,detectDateFormat,mapTransactions,withOccurrences,money,currencyOptions,IMPORT_CHUNK,type ColumnMap,type DateFormat,type DecimalMark,type Snapshot} from '@ledger/shared';
+import {plans,parseCsv,guessColumns,detectDateFormat,mapTransactions,withOccurrences,money,numberLocale,currencyOptions,IMPORT_CHUNK,type ColumnMap,type DateFormat,type DecimalMark,type Snapshot} from '@ledger/shared';
 import {Dialog} from './ui/dialog';
 import {Button} from './ui/button';
 import {request} from '../lib/data';
@@ -11,6 +11,8 @@ import {request} from '../lib/data';
 type Totals={imported:number;duplicates:number;limited:number;rejected:number};
 const MAX_BYTES=2*1024*1024;
 
+// A bank file has exact amounts, so the preview keeps the cents (the rest of the app shows whole amounts).
+const exactMoney=(cents:number,currency:string)=>new Intl.NumberFormat(numberLocale(),{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100);
 export function CsvImport({open,onOpenChange,s}:{open:boolean;onOpenChange:(open:boolean)=>void;s:Snapshot}){
  const client=useQueryClient(),input=useRef<HTMLInputElement>(null);
  const [rows,setRows]=useState<string[][]|null>(null),[fileName,setFileName]=useState(''),[error,setError]=useState('');
@@ -68,7 +70,7 @@ export function CsvImport({open,onOpenChange,s}:{open:boolean;onOpenChange:(open
    {!split&&<label className="check-label"><input type="checkbox" checked={invert} onChange={e=>setInvert(e.target.checked)}/>Positive amounts are spending (credit-card statements)</label>}
    {ambiguous&&<p className="import-warning" role="note"><TriangleAlert size={15}/>Dates like 01/02/2026 can be read two ways. Check the preview and change the date order if needed.</p>}
    {preview&&<div className="import-preview"><div className="import-summary"><span>{preview.items.length} ready</span>{preview.errors.length>0&&<span className="warn">{preview.errors.length} skipped</span>}</div>
-    {preview.items.length>0&&<div className="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead><tbody>{preview.items.slice(0,6).map(item=><tr key={item.line}><td>{item.data.date}</td><td>{item.data.title}</td><td>{item.data.category}</td><td className={item.data.type==='income'?'positive':item.data.type==='expense'?'negative':''}>{item.data.type==='income'?'+':item.data.type==='expense'?'−':''}{money(item.data.amount,currency)}</td></tr>)}</tbody></table></div>}
+    {preview.items.length>0&&<div className="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead><tbody>{preview.items.slice(0,6).map(item=><tr key={item.line}><td>{item.data.date}</td><td>{item.data.title}</td><td>{item.data.category}</td><td className={item.data.type==='income'?'positive':item.data.type==='expense'?'negative':''}>{item.data.type==='income'?'+':item.data.type==='expense'?'−':''}{exactMoney(item.data.amount,currency)}</td></tr>)}</tbody></table></div>}
     {preview.errors.length>0&&<ul className="import-errors">{preview.errors.slice(0,4).map(e=><li key={e.line}>Row {e.line}: {e.message}</li>)}{preview.errors.length>4&&<li>and {preview.errors.length-4} more</li>}</ul>}</div>}
    {error&&<p role="alert" className="error">{error}</p>}
    {progress&&!totals&&<p className="import-note" role="status">Importing {progress.done} of {progress.total}…</p>}

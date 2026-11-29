@@ -27,8 +27,10 @@ test('usage meters turn red from 80% and show the hard limit at 100%',async({pag
  const tasks=page.locator('.plan-usage-row').filter({hasText:'Active tasks'});
  await expect(tasks.locator('.usage-meter')).toHaveAttribute('data-level','full');await expect(tasks.locator('.usage-flag')).toHaveText('Limit reached');
  await expect(tasks.locator('.progress>div')).toHaveCSS('background-color','rgb(240, 70, 58)');
- const ai=page.locator('.plan-usage-row').filter({hasText:'AI requests this month'});await expect(ai.locator('.usage-meter')).toHaveAttribute('data-level','high');await expect(ai.locator('.usage-flag')).toHaveText('90% used');await expect(ai.locator('.progress>div')).toHaveCSS('background-color','rgb(232, 104, 95)');
  const habits=page.locator('.plan-usage-row').filter({hasText:'Active habits'});await expect(habits.locator('.usage-flag')).toHaveCount(0);await expect(habits.locator('.progress>div')).toHaveCSS('background-color','rgb(128, 228, 189)');
+ // AI is a Pro feature (the Free plan has no AI row), so its meter is checked on a Pro account at 90 of 100 requests.
+ const pro=fixture(5);pro.profile={...pro.profile,plan:'Pro'};pro.planDetails!.usage.aiRequests=90;await mock(page,pro);await page.goto('/settings?tab=plan');
+ const ai=page.locator('.plan-usage-row').filter({hasText:'AI requests this month'});await expect(ai.locator('.usage-meter')).toHaveAttribute('data-level','high');await expect(ai.locator('.usage-flag')).toHaveText('90% used');await expect(ai.locator('.progress>div')).toHaveCSS('background-color','rgb(232, 104, 95)');
 });
 
 test('Settings shows plan status and verified payment receipts, with an honest empty state',async({page})=>{

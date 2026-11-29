@@ -281,3 +281,5 @@ body[data-page=finance]{--pg:#4ade80}body[data-page=tasks]{--pg:#f6c453}body[dat
 .fin-flow-list li .row-actions{display:inline-flex;gap:2px;margin-left:8px}
 /* "Preferences saved." sits on one line with its tick */
 .settings-content p.mint[role=status]{display:flex;align-items:center;gap:8px;margin:12px 0 0}.settings-content p.mint[role=status] svg{flex-shrink:0}
+/* The rows with edit and delete buttons were 5px wider than a 360px phone: let the list column shrink so long names truncate instead. */
+.fin-flow-list{grid-template-columns:minmax(0,1fr)}.fin-flow-list li{min-width:0}.fin-flow-list li .row-actions{flex-shrink:0}
