@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import {demoSnapshot} from '../../packages/shared/src/index';
 test('money entry uses normal currency amounts and links use names',async({page})=>{
  await page.goto('/finance');
  await page.getByRole('tab',{name:'Plan'}).click();await expect(page.locator('.finance-budget-row')).toContainText('$720');await page.getByRole('tab',{name:'Overview'}).click();
@@ -31,12 +32,13 @@ test('money entry uses normal currency amounts and links use names',async({page}
  await expect(item).toContainText('$2');await expect(item).toContainText('October breakfast');
 });
 test('transaction paging and category drill-down preserve the selected month',async({page})=>{
+ // A closed month cannot be added to, so August starts with one expense in the data.
+ const seeded=demoSnapshot();seeded.records.push({id:'august-expense',kind:'transaction',version:1,data:{title:'August expense',date:'2026-08-12',amount:5000,currency:'USD',type:'expense',category:'Essentials',account:'Checking',notes:''}} as never);
+ await page.addInitScript((x:any)=>{if(!localStorage.getItem('daily-ledger-demo-v1'))localStorage.setItem('daily-ledger-demo-v1',JSON.stringify(x));},seeded);
  await page.goto('/finance/transactions');await expect(page.locator('tbody tr')).toHaveCount(12);
  await page.getByRole('button',{name:'Next transaction page'}).click();await expect(page.locator('.transaction-pagination')).toContainText('Showing 13–24');
  await page.getByRole('combobox',{name:'Transaction category'}).click();await page.getByRole('option',{name:'Food',exact:true}).click();await expect(page.locator('.transaction-pagination')).toContainText('Showing 1–12');
  await page.goto('/');await page.getByLabel('Selected month').click();await page.getByRole('option',{name:'August 2026'}).click();
- await page.getByRole('button',{name:'Quick add',exact:true}).click();await page.getByRole('button',{name:'Expense',exact:true}).click();
- await page.getByRole('dialog').getByLabel('Name',{exact:true}).fill('August expense');await page.getByRole('dialog').getByLabel('Amount',{exact:true}).fill('50');await page.getByRole('button',{name:'Create transaction'}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.locator('.spending-legend button').filter({hasText:'Essentials'}).click();
  await expect(page.getByLabel('Selected month')).toContainText('August 2026');await expect(page.getByRole('combobox',{name:'Transaction category'})).toContainText('Essentials');
 });
