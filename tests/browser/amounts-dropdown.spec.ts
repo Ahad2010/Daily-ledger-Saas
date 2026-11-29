@@ -12,7 +12,7 @@ test('amounts show thousands commas while typing and category always lists every
  const category=dialog.getByRole('combobox',{name:'Category'});await category.click();
  const list=dialog.getByRole('listbox');await expect(list.getByRole('option')).not.toHaveCount(0);const total=await list.getByRole('option').count();expect(total).toBeGreaterThanOrEqual(8);
  await list.getByRole('option',{name:'Housing'}).click();await expect(category).toHaveValue('Housing');
- await category.click();await expect(list.getByRole('option')).toHaveCount(total);await page.waitForTimeout(500);await page.screenshot({path:'artifacts/phase7/combo.png'});await dialog.getByRole('heading',{name:'New transaction'}).click();
+ await category.click();await expect(list.getByRole('option')).toHaveCount(total);await page.waitForTimeout(500);await page.screenshot({path:'artifacts/phase7/combo.png'});await dialog.getByRole('heading',{name:'New expense'}).click();
  
  await dialog.getByRole('button',{name:/Create transaction|Save/}).click();await expect(dialog).toHaveCount(0);
  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('daily-ledger-demo-v1')!));

@@ -35,7 +35,7 @@ test('transaction paging and category drill-down preserve the selected month',as
  await page.getByRole('button',{name:'Next transaction page'}).click();await expect(page.locator('.transaction-pagination')).toContainText('Showing 13–24');
  await page.getByRole('combobox',{name:'Transaction category'}).click();await page.getByRole('option',{name:'Food',exact:true}).click();await expect(page.locator('.transaction-pagination')).toContainText('Showing 1–12');
  await page.goto('/');await page.getByLabel('Selected month').click();await page.getByRole('option',{name:'August 2026'}).click();
- await page.getByRole('button',{name:'Quick add',exact:true}).click();await page.getByRole('button',{name:'Transaction',exact:true}).click();
+ await page.getByRole('button',{name:'Quick add',exact:true}).click();await page.getByRole('button',{name:'Expense',exact:true}).click();
  await page.getByRole('dialog').getByLabel('Name',{exact:true}).fill('August expense');await page.getByRole('dialog').getByLabel('Amount',{exact:true}).fill('50');await page.getByRole('button',{name:'Create transaction'}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.locator('.spending-legend button').filter({hasText:'Essentials'}).click();
  await expect(page.getByLabel('Selected month')).toContainText('August 2026');await expect(page.getByRole('combobox',{name:'Transaction category'})).toContainText('Essentials');

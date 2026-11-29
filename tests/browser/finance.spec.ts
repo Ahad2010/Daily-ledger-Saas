@@ -31,5 +31,5 @@ test('bills and budgets show a summary and the quick add dialog describes each c
  await page.goto('/finance/budgets');await expect(page.locator('.fx-tiles')).toBeVisible();
  await page.goto('/finance/bills');
  await page.getByRole('button',{name:'Quick add',exact:true}).click();
- await expect(page.getByRole('button',{name:'Transaction',exact:true})).toBeVisible();await expect(page.getByText('Money in or out')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Income',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Expense',exact:true})).toBeVisible();await expect(page.getByText('Money that comes in')).toBeVisible();await expect(page.getByText('Money that goes out')).toBeVisible();await expect(page.getByRole('button',{name:'Transaction',exact:true})).toHaveCount(0);
 });
