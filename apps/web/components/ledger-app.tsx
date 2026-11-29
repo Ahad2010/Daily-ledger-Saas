@@ -107,7 +107,7 @@ function Workspace(){
   if(optimistic)queryClient.setQueryData<Snapshot>(['snapshot'],snapshot=>snapshot?{...snapshot,records:previous?snapshot.records.map(r=>r.id===id?optimisticRecord:r):[...snapshot.records,optimisticRecord]}:snapshot);
   return {previous,id,optimistic};
  },onSuccess:async(result,_input,context)=>{
-  if(context?.optimistic&&result)queryClient.setQueryData<Snapshot>(['snapshot'],snapshot=>snapshot?{...snapshot,records:snapshot.records.map(r=>r.id===context.id?result:r)}:snapshot);
+  if(context?.optimistic&&result)queryClient.setQueryData<Snapshot>(['snapshot'],snapshot=>snapshot?{...snapshot,records:snapshot.records.map(r=>r.id===context.id?((toggles.current.get(context.id)?.count||0)>1?{...r,version:result.version}:result):r)}:snapshot);
   await queryClient.invalidateQueries({queryKey:['snapshot']});setSaveState('saved');setForm(null);
  },onError:(_error,_input,context)=>{
   if(context?.optimistic)queryClient.setQueryData<Snapshot>(['snapshot'],snapshot=>snapshot?{...snapshot,records:[...snapshot.records.filter(r=>r.id!==context.id),...(context.previous?[context.previous]:[])]}:snapshot);
@@ -118,12 +118,16 @@ function Workspace(){
  function add(kind:Kind,initial?:Record<string,unknown>){save.reset();setQuick(false);if(s){const key=quotaKinds[kind as keyof typeof quotaKinds];const selectedMonth=String(initial?.date||month).slice(0,7);if(key&&planUsage(s,selectedMonth)[key]>=effectiveLimits(s)[key]){setUpgrade({reason:'Your '+key+' allowance is full. Complete, pause or remove an eligible item, or compare paid plans.'});return;}if(kind==='recurring'&&!plans[s.profile.plan].recurring){setUpgrade({reason:'Repeating transactions are included with Pro and Lifetime.'});return;}}setForm({kind,initial});}
  async function markAllRead(){try{await Promise.all(unread.map(r=>adapter.save({id:r.id,kind:'notification',version:r.version,data:{...r.data,read:true}})));await queryClient.invalidateQueries({queryKey:['snapshot']});}catch(e){setNotice((e as Error).message);}}
  function move(r:LedgerRecord,date:string){const d=r.data as any;if(r.kind==='task'){const old=localDate(d.due,s!.profile.timezone),delta=(Date.parse(`${date}T12:00:00Z`)-Date.parse(`${old}T12:00:00Z`))/864e5;save.mutate({...r,data:{...d,due:new Date(new Date(d.due).getTime()+delta*864e5).toISOString()}} as LedgerRecord);}else if(r.kind==='goal')save.mutate({...r,data:{...d,deadline:date}} as LedgerRecord);else if(r.kind==='workout'||r.kind==='meal')save.mutate({...r,data:{...d,date}} as LedgerRecord);}
-// Taps on the same box are saved one after another, each from the freshest copy, so a quick second tap never sends a stale version (which the server rejects and which flips the box back).
- const toggleQueue=useRef(new Map<string,Promise<unknown>>());
+// A tap shows at once. Saves for the same box then go one after another, each from the freshest copy and each carrying the value the person last chose,
+ // so a fast second tap never sends a stale version (the server rejects it, which used to flip the box back) and never makes the box jump.
+ const toggles=useRef(new Map<string,{chain:Promise<unknown>;want:boolean;count:number}>());
  function toggle(r:LedgerRecord,key='done'){
-  const run=()=>{const live=queryClient.getQueryData<Snapshot>(['snapshot'])?.records.find(x=>x.id===r.id)||r;return save.mutateAsync({...live,data:{...live.data,[key]:!(live.data as any)[key]}});};
-  const next=(toggleQueue.current.get(r.id)||Promise.resolve()).then(run).then(()=>undefined,()=>undefined);
-  toggleQueue.current.set(r.id,next);void next.then(()=>{if(toggleQueue.current.get(r.id)===next)toggleQueue.current.delete(r.id);});
+  const read=()=>queryClient.getQueryData<Snapshot>(['snapshot'])?.records.find(x=>x.id===r.id)||r;
+  const entry=toggles.current.get(r.id)||{chain:Promise.resolve(),want:!!(read().data as any)[key],count:0};
+  const want=!entry.want;entry.want=want;entry.count++;toggles.current.set(r.id,entry);
+  queryClient.setQueryData<Snapshot>(['snapshot'],snapshot=>snapshot?{...snapshot,records:snapshot.records.map(x=>x.id===r.id?{...x,data:{...x.data,[key]:want}} as LedgerRecord:x)}:snapshot);
+  const run=()=>{const latest=read();return save.mutateAsync({...latest,data:{...latest.data,[key]:want}});};
+  entry.chain=entry.chain.then(run).then(()=>undefined,()=>undefined).then(()=>{entry.count--;if(entry.count<=0&&toggles.current.get(r.id)===entry)toggles.current.delete(r.id);});
  }
  async function completeHabit(h:LedgerRecord<'habit'>,date:string){const existing=recordsOf(s!.records,'completion').find(r=>r.data.habitId===h.id&&r.data.date===date);if(existing)deletion.mutate(existing);else save.mutate({kind:'completion',data:{habitId:h.id,date}});}
  async function dismiss(r:LedgerRecord<'announcement'>){try{await adapter.dismiss(r.id,r.data.version);await refetch();}catch(e){setNotice((e as Error).message);}}
