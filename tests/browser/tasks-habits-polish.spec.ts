@@ -38,3 +38,15 @@ test('a habit that rests today still shows in the daily checklist as a quiet row
  await page.goto('/tasks');await page.getByRole('tab',{name:'Habits'}).or(page.getByRole('button',{name:'Habits',exact:true})).first().click();
  const row=page.locator('.dh-row.rest');await expect(row).toContainText('Reading');await expect(row).toContainText('Rest today');
 });
+
+test('on the Tasks tab a ticked task stays in Today for the day with an Undo, and a task finished yesterday is not there',async({page})=>{
+ const state=await fakeApi(page,[task('t1','Write report'),task('t2','Old win',{done:true,completedAt:iso(-1,9),due:iso(-1)})]);
+ await page.goto('/tasks');await page.getByRole('tab',{name:'Tasks'}).or(page.getByRole('button',{name:'Tasks',exact:true})).first().click();
+ const rows=page.locator('.task-row');await expect(rows).toHaveCount(1);
+ await page.getByRole('checkbox',{name:'Complete Write report'}).click();
+ await expect.poll(()=>state.records[0].data.done).toBe(true);await page.waitForTimeout(2000);
+ await expect(rows).toHaveCount(1);await expect(rows.first()).toContainText('Write report');await expect(page.getByRole('button',{name:'Undo Write report'})).toBeVisible();
+ await expect(page.getByRole('checkbox',{name:'Complete Write report'})).toHaveAttribute('aria-checked','true');
+ await page.getByRole('button',{name:'Undo Write report'}).click();
+ await expect.poll(()=>state.records[0].data.done).toBe(false);await expect(page.getByRole('checkbox',{name:'Complete Write report'})).toHaveAttribute('aria-checked','false');
+});
