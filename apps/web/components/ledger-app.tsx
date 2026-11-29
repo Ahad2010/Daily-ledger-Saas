@@ -149,7 +149,8 @@ function Workspace(){
  // A month that has passed can be looked at but not changed (transactions and budgets).
  const currentMonth=today.slice(0,7);
  const closedMonthFor=(kind:string,data:any)=>{const m=monthOfRecord(kind,data);return today&&m&&m<currentMonth?m:'';};
- const firstMonth=(()=>{let first=currentMonth;for(const r of s?.records||[]){const m=monthOfRecord(r.kind,r.data);if(m&&m<first)first=m;}return first;})();
+ // The list starts in the month the account was created. (Only the demo has no creation date; it starts at its first data.)
+ const firstMonth=(()=>{if(s?.profile.createdAt){const created=localDate(new Date(s.profile.createdAt),s.profile.timezone).slice(0,7);return created<currentMonth?created:currentMonth;}let first=currentMonth;for(const r of s?.records||[]){const m=monthOfRecord(r.kind,r.data);if(m&&m<first)first=m;}return first;})();
  const unread=s?recordsOf(s.records,'notification').filter(r=>!r.data.read):[];
  const notices=s?recordsOf(s.records,'announcement').filter(r=>!s.dismissed.includes(`${r.id}:${r.data.version}`)&&new Date(r.data.publishAt)<=now()&&new Date(r.data.expiresAt)>now()&&(r.data.audience==='Everyone'||r.data.audience===s.profile.plan)).sort((a,b)=>b.data.priority-a.data.priority||b.data.publishAt.localeCompare(a.data.publishAt)):[];
  const bellCount=unread.length+notices.length;

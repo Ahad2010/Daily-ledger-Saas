@@ -6,8 +6,8 @@ const label=(month:string)=>{const [y,m]=month.split('-').map(Number);return new
 const now=new Date(),cur=now.toISOString().slice(0,7),prev1=shift(cur,-1),prev2=shift(cur,-2),todayIso=now.toISOString().slice(0,10);
 const tx=(id:string,title:string,date:string)=>({id,kind:'transaction',version:1,data:{title,date,amount:500,currency:'USD',type:'expense',category:'Food',account:'Checking',notes:''}});
 
-async function open(page:Page,path='/finance/transactions',extra:any[]=[],only=false){
- const s=demoSnapshot();s.profile={...s.profile,plan:'Pro',timezone:'UTC',email:'months@example.com',onboardingCompletedAt:'2026-01-01T00:00:00Z'};
+async function open(page:Page,path='/finance/transactions',extra:any[]=[],only=false,created=`${prev2}-05T10:00:00Z`){
+ const s=demoSnapshot();s.profile={...s.profile,plan:'Pro',timezone:'UTC',email:'months@example.com',createdAt:created,onboardingCompletedAt:'2026-01-01T00:00:00Z'};
  const records=[tx('a','Now coffee',todayIso),tx('b','Last coffee',`${prev1}-15`),tx('c','Older coffee',`${prev2}-10`),...extra];
  await page.route('**/backend/auth/me',r=>r.fulfill({json:{user:{name:s.profile.name,email:s.profile.email,status:'active'},csrf:'fixture'}}));
  await page.route('**/backend/api/referrals',r=>r.fulfill({json:{code:'x',link:'x',total:0,paid:true,rankingActive:true,rank:null,leaders:[]}}));
@@ -56,12 +56,12 @@ test('a bill of a closed month cannot be marked paid',async({page})=>{
  await expect(page.getByText(`${label(prev1)} is closed`)).toBeVisible();
 });
 
-test('months that came in with an imported bank file show in the picker and in the Monthly Report; Import CSV still works there',async({page})=>{
+test('an account made 14 months ago lists 15 months, and an older month opens in the Monthly Report; Import CSV still works there',async({page})=>{
  const old=shift(cur,-14);
- await open(page,'/reports',[tx('imp','Imported grocery',`${old}-09`)]);
+ await open(page,'/reports',[tx('old','Old grocery',`${old}-09`)],false,`${old}-02T10:00:00Z`);
  await page.getByRole('combobox',{name:'Selected month'}).click();
  const names=(await page.getByRole('listbox',{name:'Selected month'}).getByRole('option').allTextContents()).map(t=>t.trim());
- expect(names.length,'every month from the oldest import to now').toBe(15);expect(names[0]).toBe(label(old));expect(names.at(-1),'the newest months are never cut off').toBe(label(cur));
+ expect(names.length,'every month from the account\'s first month to now').toBe(15);expect(names[0]).toBe(label(old));expect(names.at(-1),'the newest months are never cut off').toBe(label(cur));
  await page.getByRole('option',{name:label(old),exact:true}).click();
  await expect(page.getByRole('heading',{name:label(old)}).first()).toBeVisible();await expect(page.locator('.report-kpi').first()).toBeVisible();
  await page.goto('/finance/transactions');await page.waitForTimeout(1200);
@@ -70,17 +70,24 @@ test('months that came in with an imported bank file show in the picker and in t
 });
 
 test('a very long history keeps the newest months in the list',async({page})=>{
- await open(page,'/finance/transactions',[tx('ancient','Ancient',`${shift(cur,-150)}-09`)]);
+ await open(page,'/finance/transactions',[tx('ancient','Ancient',`${shift(cur,-150)}-09`)],false,`${shift(cur,-150)}-02T10:00:00Z`);
  await page.getByRole('combobox',{name:'Selected month'}).click();
  const names=(await page.getByRole('listbox',{name:'Selected month'}).getByRole('option').allTextContents()).map(t=>t.trim());
  expect(names.at(-1)).toBe(label(cur));expect(names.length).toBeLessThanOrEqual(120);
 });
 
 test('a new customer with no data sees only the current month, never earlier years',async({page})=>{
- await open(page,'/finance/transactions',[],true);
+ await open(page,'/finance/transactions',[],true,now.toISOString());
  await page.getByRole('combobox',{name:'Selected month'}).click();
  const names=(await page.getByRole('listbox',{name:'Selected month'}).getByRole('option').allTextContents()).map(t=>t.trim());
  expect(names).toEqual([label(cur)]);
  await page.keyboard.press('Escape');
  await expect(page.getByRole('button',{name:'Month before'})).toBeDisabled();await expect(page.getByRole('button',{name:'Month after'})).toBeDisabled();
+});
+
+test('records dated before the account existed do not stretch the list back',async({page})=>{
+ await open(page,'/finance/transactions',[tx('x','From years ago','2021-03-10')],true,now.toISOString());
+ await page.getByRole('combobox',{name:'Selected month'}).click();
+ const names=(await page.getByRole('listbox',{name:'Selected month'}).getByRole('option').allTextContents()).map(t=>t.trim());
+ expect(names,'the list follows the account, not the records').toEqual([label(cur)]);
 });
