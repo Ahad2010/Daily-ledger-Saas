@@ -29,7 +29,7 @@ test('a remembered device is not slowed down even while the account is under att
   await pressure(api,email,40);
   const {value:r,ms}=await timed(()=>attempt(api.base,{email,password:strong,ip:'198.51.100.202',cookie}));
   assert.equal(r.status,200);assert.ok(ms<700,`no wait for the remembered device (${ms} ms)`);
-  await pressure(api,email,40); // the owner's good sign-in cleared the pressure, so put it back before the forged-cookie check
+  await pressure(api,email,40,150); // the owner's good sign-in cleared the pressure, so put it back (from other networks, whose limits are still fresh) before the forged-cookie check
   const forged=await timed(()=>attempt(api.base,{email,password:strong,ip:'198.51.100.203',cookie:'ledger.td='+'a'.repeat(30)+'.'+'b'.repeat(64)+'.'+'c'.repeat(64)}));
   assert.equal(forged.value.status,200);assert.ok(forged.ms>=800,'a made-up cookie earns nothing');
  }finally{await api.stop();}
