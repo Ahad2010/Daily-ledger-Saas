@@ -26,11 +26,11 @@ test('a finished workout can be unticked again',async({page})=>{
  await expect(tick).toHaveAttribute('aria-checked','false');await expect.poll(()=>state.records[0].data.done).toBe(false);
 });
 
-test('two quick taps on a meal never clash with the server or flip the box by themselves',async({page})=>{
- const state=await fakeApi(page,[{id:'m1',kind:'meal',version:1,data:{title:'Burger',date:today(),slot:'Dinner',notes:'',eaten:false}}],500);
+test('a second tap while the first is still being saved never clashes with the server or flips the box by itself',async({page})=>{
+ const state=await fakeApi(page,[{id:'m1',kind:'meal',version:1,data:{title:'Burger',date:today(),slot:'Dinner',notes:'',eaten:false}}],700);
  await page.goto('/today');const tick=page.getByRole('checkbox',{name:'Eaten Burger'});
- await tick.click();await tick.click();
- await expect.poll(()=>state.patches.length,{timeout:15000}).toBe(2);await page.waitForTimeout(8000);
+ await tick.click();await page.waitForTimeout(500);await tick.click();
+ await expect.poll(()=>state.patches.length,{timeout:15000}).toBe(2);await page.waitForTimeout(6000);
  expect(state.conflicts,'no save was rejected for a stale version').toBe(0);
  expect(state.records[0].data.eaten,'the server ends where the last tap left it').toBe(false);
  await expect(tick).toHaveAttribute('aria-checked','false');
@@ -53,4 +53,16 @@ test('when habits exist but none is for today, Today says so instead of looking 
  const otherDay=(new Date().getUTCDay()+3)%7;
  await fakeApi(page,[{id:'h1',kind:'habit',version:1,data:{title:'Reading',days:[otherDay],active:true,startDate:'2026-01-01'}}],50);await page.goto('/today');
  await expect(page.locator('.today-card').filter({hasText:'Habits'})).toContainText('1 habit is scheduled on other days');
+});
+
+test('rapid clicking a meal box settles on the last tap and does not keep flipping after the mouse stops',async({page})=>{
+ const state=await fakeApi(page,[{id:'m1',kind:'meal',version:1,data:{title:'Samosa',date:today(),slot:'Dinner',notes:'',eaten:false}}],300);
+ await page.goto('/today');const tick=page.getByRole('checkbox',{name:'Eaten Samosa'});
+ for(let i=0;i<9;i++)await tick.click({delay:0});
+ // nine taps from an unticked box end ticked. After the last tap the box must not change on its own.
+ const seen=new Set<string>();const end=Date.now()+6000;
+ while(Date.now()<end){seen.add(String(await tick.getAttribute('aria-checked')));await page.waitForTimeout(100);}
+ expect([...seen],'the box shows one state the whole time after the last tap').toEqual(['true']);
+ expect(state.conflicts).toBe(0);expect(state.patches.length,'saves are one at a time, never more than one per tap').toBeLessThanOrEqual(9);
+ expect(state.records[0].data.eaten).toBe(true);
 });
