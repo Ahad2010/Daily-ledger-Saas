@@ -26,6 +26,7 @@ export function TaskRow({t,tz,today,onToggle,onEdit,onTomorrow,onRemove,leaving=
   <button type="button" className="task-main" onClick={onEdit}><strong>{t.data.title}</strong><small><Clock3 size={13}/>{when} · {time}{late&&<b className="task-late">Overdue</b>}</small></button>
   <PriorityChip value={t.data.priority}/>
   <div className="task-actions">
+   {t.data.done&&<button type="button" className="task-undo" aria-label={`Undo ${t.data.title}`} onClick={onToggle}>Undo</button>}
    {!t.data.done&&onTomorrow&&<button type="button" className="task-x" aria-label={`Move ${t.data.title} to tomorrow`} title="Cannot do it today? Move to tomorrow" onClick={onTomorrow}><X size={17} strokeWidth={2.6}/></button>}
    <button type="button" className="icon-button" aria-label={`Edit ${t.data.title}`} onClick={onEdit}><Pencil size={15}/></button>
    {onRemove&&<button type="button" className="icon-button" aria-label={`Delete ${t.data.title}`} onClick={onRemove}><Trash2 size={15}/></button>}

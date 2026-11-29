@@ -19,7 +19,10 @@ export function DailyHabits({s,today,pending,onComplete,onAdd}:{s:Snapshot;today
    <span className={`dh-streak ${streak?'on':''}`}><Flame size={14}/>{streak}</span>
   </button>;})}
   {!due.length&&<p className="tf-empty">{habits.length?'Rest day. Your streaks are safe.':'Create your first habit to start a streak.'}</p>}</div>
-  {!!rest.length&&<p className="dh-rest">Not scheduled today: {rest.map(h=>h.data.title).join(', ')}</p>}
+  {!!rest.length&&<div className="dh-list dh-rest-list" aria-label="Habits resting today">{rest.map(h=>{const next=[1,2,3,4,5,6,7].map(n=>(dow+n)%7).find(d=>h.data.days.includes(d));return <div key={h.id} className="dh-row rest" aria-disabled="true">
+   <span className="dh-box" aria-hidden="true"><Check size={18}/></span>
+   <span className="dh-text"><strong>{h.data.title}</strong><small>{h.data.startDate>today?`Starts ${h.data.startDate}`:`Rest today${next===undefined?'':` · next ${dayNames[next]}`}`}</small></span>
+  </div>;})}</div>}
   <Button onClick={onAdd}><Plus size={15}/>Add habit</Button>
  </Entrance>;
 }

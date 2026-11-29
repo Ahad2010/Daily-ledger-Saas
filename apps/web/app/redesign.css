@@ -1330,3 +1330,6 @@ main[data-page=overview] .chart-grid{margin-bottom:14px}
 button:has(>svg.lucide-trash-2),button:has(>svg.lucide-trash),a:has(>svg.lucide-trash-2){color:#d98880!important}
 button:has(>svg.lucide-trash-2):hover:not(:disabled),button:has(>svg.lucide-trash):hover:not(:disabled){color:#ff9a90!important;background:rgba(242,144,138,.12);border-color:rgba(242,144,138,.35)}
 button:has(>svg.lucide-trash-2):focus-visible,button:has(>svg.lucide-trash):focus-visible{outline-color:#f2908a}
+
+.dh-row.rest{opacity:.55;cursor:default;border-style:dashed}.dh-row.rest:hover{border-color:#232826;background:#ffffff04}.dh-row.rest .dh-box{border-style:dashed}.dh-rest-list{margin-top:10px}
+.task-undo{height:32px;padding:0 12px;border-radius:999px;border:1px solid #b6f26b55;background:#b6f26b14;color:#b6f26b;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.task-undo:hover{background:#b6f26b26}
